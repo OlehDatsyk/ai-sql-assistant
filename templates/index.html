@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI SQL Assistant - Generate, Explain & Optimize SQL</title>
+  <meta name="description" content="An AI-powered SQL assistant for developers, students, DBAs, and data analysts - generate, explain, optimize, validate, format, and convert SQL queries.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+  <nav class="landing-nav">
+    <div class="brand">
+      <span class="brand-mark">SQL</span>
+      AI SQL Assistant
+    </div>
+    <div class="landing-nav-links">
+      <a href="#features">Features</a>
+      <a href="#workflow">How it works</a>
+      <a href="/dashboard">Playground</a>
+    </div>
+    <div style="display:flex; align-items:center; gap:10px;">
+      <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">🌙</button>
+      <a href="/dashboard" class="btn btn-primary btn-sm">Open Dashboard</a>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div>
+      <span class="eyebrow"><span class="dot"></span> {{ "AI engine connected" if ai_configured else "Running on the built-in rule-based engine" }}</span>
+      <h1>Write SQL by <span class="accent-text">describing</span> what you need.</h1>
+      <p class="lede">
+        AI SQL Assistant turns plain English into correct, readable SQL - then explains it,
+        finds the slow parts, checks it for safety, and ports it across SQLite, PostgreSQL,
+        MySQL, and SQL Server. Built for developers, students, DBAs, and analysts.
+      </p>
+      <div class="hero-cta">
+        <a href="/dashboard" class="btn btn-primary">Open the Dashboard -></a>
+        <a href="#workflow" class="btn">See how it works</a>
+      </div>
+      <div class="hero-stats">
+        <div class="hero-stat"><div class="num">9</div><div class="label">Core tools</div></div>
+        <div class="hero-stat"><div class="num">4</div><div class="label">SQL dialects</div></div>
+        <div class="hero-stat"><div class="num">18+</div><div class="label">Library templates</div></div>
+      </div>
+    </div>
+
+    <div class="query-console">
+      <div class="query-console-bar">
+        <span class="tl-dot"></span><span class="tl-dot"></span><span class="tl-dot"></span>
+        <span class="title">generate.sql</span>
+      </div>
+      <div class="query-console-body">
+        <div class="qc-line-nl">"Find the top 10 selling products"</div>
+        <div class="qc-pipeline">
+          <span class="qc-stage active">parse intent</span><span class="qc-arrow">-></span>
+          <span class="qc-stage active">map entities</span><span class="qc-arrow">-></span>
+          <span class="qc-stage active">build query</span><span class="qc-arrow">-></span>
+          <span class="qc-stage">validate</span>
+        </div>
+        <div class="qc-sql"><span class="kw">SELECT</span> p.product_name,
+       <span class="fn">SUM</span>(oi.quantity) <span class="kw">AS</span> total_sold
+<span class="kw">FROM</span> order_items oi
+<span class="kw">JOIN</span> products p <span class="kw">ON</span> p.product_id = oi.product_id
+<span class="kw">GROUP BY</span> p.product_name
+<span class="kw">ORDER BY</span> total_sold <span class="kw">DESC</span>
+<span class="kw">LIMIT</span> <span class="str">10</span>;</div>
+      </div>
+    </div>
+  </header>
+
+  <section class="features" id="features">
+    <div class="container">
+      <span class="section-label">Toolkit</span>
+      <h2 class="section-title">Every stage of writing SQL, covered.</h2>
+      <p class="section-sub">Nine focused tools that mirror how a query actually gets written, reviewed, and shipped.</p>
+      <div class="feature-grid">
+        <div class="feature-card"><span class="icon-tag">01</span><h3>SQL Generator</h3><p>Describe what you want in plain English and get a correct, well-formatted query back.</p></div>
+        <div class="feature-card"><span class="icon-tag">02</span><h3>SQL Explainer</h3><p>Every clause - SELECT, JOIN, GROUP BY, CTEs, window functions - broken down in plain English.</p></div>
+        <div class="feature-card"><span class="icon-tag">03</span><h3>SQL Optimizer</h3><p>Flags missing indexes, full scans, non-sargable predicates, and other performance risks.</p></div>
+        <div class="feature-card"><span class="icon-tag">04</span><h3>SQL Validator</h3><p>Catches syntax errors, logic issues, and unsafe statements like unconditional DELETEs.</p></div>
+        <div class="feature-card"><span class="icon-tag">05</span><h3>SQL Formatter</h3><p>Beautifies messy queries into consistent, readable, professionally formatted SQL.</p></div>
+        <div class="feature-card"><span class="icon-tag">06</span><h3>Dialect Converter</h3><p>Ports queries between SQLite, PostgreSQL, MySQL, and SQL Server syntax.</p></div>
+        <div class="feature-card"><span class="icon-tag">07</span><h3>Database Playground</h3><p>A live, seeded SQLite sandbox - run real queries against real sample data instantly.</p></div>
+        <div class="feature-card"><span class="icon-tag">08</span><h3>Query Library</h3><p>18+ ready-made templates across e-commerce, HR, finance, healthcare, and more.</p></div>
+        <div class="feature-card"><span class="icon-tag">09</span><h3>AI Tutor</h3><p>On-demand lessons covering joins, indexes, normalization, transactions, and more.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="workflow" id="workflow">
+    <div class="container">
+      <span class="section-label">Workflow</span>
+      <h2 class="section-title">From idea to production-ready query.</h2>
+      <p class="section-sub">A typical session moves through four steps - skip any of them, or loop back at any point.</p>
+      <div class="workflow-steps">
+        <div class="workflow-step"><span class="idx">01</span><h4>Describe</h4><p>Type your request in plain English, or paste an existing query to work from.</p></div>
+        <div class="workflow-step"><span class="idx">02</span><h4>Understand</h4><p>Get a clause-by-clause explanation so you know exactly what the query does.</p></div>
+        <div class="workflow-step"><span class="idx">03</span><h4>Harden</h4><p>Run the optimizer and validator to catch performance and safety issues early.</p></div>
+        <div class="workflow-step"><span class="idx">04</span><h4>Ship</h4><p>Format it, convert it to your target dialect, and export as SQL, Markdown, PDF, or CSV.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta-band">
+    <div class="container">
+      <h2>Start writing better SQL today.</h2>
+      <p>No account required - the dashboard is open and ready.</p>
+      <a href="/dashboard" class="btn btn-primary">Open the Dashboard -></a>
+    </div>
+  </section>
+
+  <footer class="landing-footer">
+    <div class="container" style="display:flex; align-items:center; justify-content:space-between; width:100%;">
+      <span>AI SQL Assistant - MIT Licensed (Was made by Oleh Datsyk)</span>
+      <span>Built with FastAPI + SQLite</span>
+    </div>
+  </footer>
+
+  <script>
+    const toggle = document.getElementById('themeToggle');
+    const root = document.documentElement;
+    const saved = localStorage.getItem('theme') || 'dark';
+    root.setAttribute('data-theme', saved);
+    toggle.textContent = saved === 'dark' ? '🌙' : '☀️';
+    toggle.addEventListener('click', () => {
+      const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      localStorage.setItem('theme', next);
+      toggle.textContent = next === 'dark' ? '🌙' : '☀️';
+    });
+  </script>
+</body>
+</html>
