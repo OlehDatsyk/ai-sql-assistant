@@ -1,5 +1,9 @@
 # AI SQL Assistant
 
+> **Live demo:** [ai-sql-assistant-wlng.onrender.com](https://ai-sql-assistant-wlng.onrender.com) · **Repository:** [OlehDatsyk/ai-sql-assistant](https://github.com/OlehDatsyk/ai-sql-assistant)
+>
+> Hosted on Render's free plan, so the first visit after a quiet spell can take up to a minute while the service wakes up.
+
 A professional, production-ready AI-powered SQL assistant. Generate, explain, optimize, validate, format, and convert SQL queries through a modern web dashboard, with a built-in database playground and learning center - all deployable in minutes to Render or Railway.
 
 ![Python](https://img.shields.io/badge/Python-3.13-blue)
