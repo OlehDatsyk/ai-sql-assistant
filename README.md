@@ -93,6 +93,7 @@ All variables are optional - the app runs fully functional with none of them set
 | `OPENAI_MODEL` | OpenAI model name | `gpt-4o-mini` |
 | `ANTHROPIC_API_KEY` | Used if `OPENAI_API_KEY` is not set | unset |
 | `GEMINI_API_KEY` | Used if neither of the above is set | unset |
+| `GEMINI_MODEL` | Gemini model name | `gemini-3.8-flash` |
 | `DATABASE_URL` | SQLAlchemy connection string for app data | local SQLite file |
 | `DATA_DIR` | Directory for SQLite files | `data` |
 | `PORT` | Server port | `3004` |

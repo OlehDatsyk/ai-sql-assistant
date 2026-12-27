@@ -18,6 +18,10 @@ ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "").strip()
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 
 OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+# Gemini 3.x models think before answering and those thinking tokens count
+# against max_output_tokens, so a small cap can leave no room for the reply.
+GEMINI_MIN_MAX_TOKENS = 16000
 
 _openai_client = None
 if OPENAI_API_KEY:
@@ -85,11 +89,23 @@ def ask_ai(system_prompt: str, user_prompt: str, max_tokens: int = 800) -> Optio
 
     if GEMINI_API_KEY:
         try:
-            import google.generativeai as genai
-            genai.configure(api_key=GEMINI_API_KEY)
-            model = genai.GenerativeModel("gemini-1.5-flash")
-            result = model.generate_content(f"{system_prompt}\n\n{user_prompt}")
-            return result.text.strip()
+            from google import genai
+            from google.genai import types
+            client = genai.Client(api_key=GEMINI_API_KEY)
+            result = client.models.generate_content(
+                model=GEMINI_MODEL,
+                contents=user_prompt,
+                config=types.GenerateContentConfig(
+                    system_instruction=system_prompt,
+                    max_output_tokens=max(max_tokens, GEMINI_MIN_MAX_TOKENS),
+                ),
+            )
+            text = (result.text or "").strip()
+            if not text:
+                finish = result.candidates[0].finish_reason if result.candidates else None
+                logger.warning("Gemini returned no text (finish reason: %s), falling back", finish)
+                return None
+            return text
         except Exception as exc:
             logger.warning("Gemini call failed, falling back: %s", exc)
             return None
