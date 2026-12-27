@@ -113,6 +113,23 @@ def ask_ai(system_prompt: str, user_prompt: str, max_tokens: int = 800) -> Optio
     return None
 
 
+def text_or(value, default: str) -> str:
+    """value if the model returned a non-empty string for it, else default."""
+    return value.strip() if isinstance(value, str) and value.strip() else default
+
+
+def number_or(value, default: float) -> float:
+    """value as a float if the model returned something numeric, else default."""
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def list_of_dicts(value) -> bool:
+    return isinstance(value, list) and all(isinstance(item, dict) for item in value)
+
+
 def ask_ai_json(system_prompt: str, user_prompt: str, max_tokens: int = 800) -> Optional[dict]:
     """Same as ask_ai but attempts to parse the result as JSON."""
     raw = ask_ai(system_prompt, user_prompt, max_tokens=max_tokens)

@@ -7,7 +7,7 @@ AI-generated lessons when a provider is configured.
 
 from typing import Optional
 
-from ai_service import ask_ai_json, is_ai_configured, active_engine_name
+from ai_service import ask_ai_json, is_ai_configured, active_engine_name, text_or
 
 BUILTIN_LESSONS = {
     "select": {
@@ -213,12 +213,12 @@ def get_lesson(topic: str) -> dict:
 
     if is_ai_configured():
         result = ask_ai_json(_SYSTEM_PROMPT, f"Topic: {topic}")
-        if result and "content" in result:
+        if isinstance(result, dict) and text_or(result.get("content"), ""):
             return {
                 "topic": resolved,
-                "title": result.get("title", topic.title()),
-                "content": result["content"],
-                "difficulty": result.get("difficulty", "intermediate"),
+                "title": text_or(result.get("title"), topic.title()),
+                "content": text_or(result["content"], ""),
+                "difficulty": text_or(result.get("difficulty"), "intermediate"),
                 "engine_used": active_engine_name(),
             }
 
