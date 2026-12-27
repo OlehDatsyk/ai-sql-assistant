@@ -8,7 +8,7 @@ a safe, mechanical improvement is possible.
 import re
 from typing import List, Dict, Tuple
 
-from ai_service import ask_ai_json, is_ai_configured, active_engine_name
+from ai_service import ask_ai_json, is_ai_configured, active_engine_name, list_of_dicts, number_or, text_or
 
 
 def _clean(sql: str) -> str:
@@ -194,12 +194,12 @@ _SYSTEM_PROMPT = (
 def optimize_sql(sql: str, dialect: str = "sqlite") -> dict:
     if is_ai_configured():
         result = ask_ai_json(_SYSTEM_PROMPT, f"Dialect: {dialect}\nSQL:\n{sql}")
-        if result and "suggestions" in result:
+        if isinstance(result, dict) and list_of_dicts(result.get("suggestions")):
             return {
                 "original_sql": sql,
-                "optimized_sql": result.get("optimized_sql", sql),
+                "optimized_sql": text_or(result.get("optimized_sql"), sql),
                 "suggestions": result["suggestions"],
-                "complexity_score": int(result.get("complexity_score", 0)),
+                "complexity_score": int(number_or(result.get("complexity_score"), 0)),
                 "dialect": dialect,
             }
     result = _rule_based_optimize(sql, dialect)

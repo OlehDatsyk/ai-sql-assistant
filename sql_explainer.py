@@ -7,7 +7,7 @@ Deterministic regex/tokenizer based approach with optional AI enhancement.
 import re
 from typing import List, Dict
 
-from ai_service import ask_ai_json, is_ai_configured, active_engine_name
+from ai_service import ask_ai_json, is_ai_configured, active_engine_name, list_of_dicts, text_or
 
 CLAUSE_ORDER = [
     "WITH", "SELECT", "FROM", "JOIN", "WHERE", "GROUP BY",
@@ -207,9 +207,9 @@ _SYSTEM_PROMPT = (
 def explain_sql(sql: str, dialect: str = "sqlite") -> dict:
     if is_ai_configured():
         result = ask_ai_json(_SYSTEM_PROMPT, f"SQL ({dialect}):\n{sql}")
-        if result and "breakdown" in result:
+        if isinstance(result, dict) and list_of_dicts(result.get("breakdown")):
             return {
-                "summary": result.get("summary", ""),
+                "summary": text_or(result.get("summary"), ""),
                 "breakdown": result["breakdown"],
                 "dialect": dialect,
                 "engine_used": active_engine_name(),
