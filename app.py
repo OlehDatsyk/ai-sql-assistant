@@ -14,6 +14,7 @@ import csv
 import logging
 import os
 from datetime import datetime
+from urllib.parse import quote
 
 from fastapi import FastAPI, Depends, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -356,24 +357,33 @@ def api_export(fmt: str, content: str, filename: str = "query"):
     fmt = fmt.lower()
     safe_filename = "".join(c for c in filename if c.isalnum() or c in ("-", "_")) or "query"
 
+    def disposition(extension: str) -> str:
+        # Header values are Latin-1, so a name like "звіт" used to raise and
+        # return 500. Send an ASCII fallback plus the UTF-8 name (RFC 6266).
+        fallback = "".join(c if c.isascii() else "_" for c in safe_filename)
+        if not any(c.isalnum() for c in fallback):
+            fallback = "query"
+        name = quote(f"{safe_filename}.{extension}", safe="")
+        return f"attachment; filename=\"{fallback}.{extension}\"; filename*=UTF-8''{name}"
+
     if fmt == "sql":
         return StreamingResponse(
             io.BytesIO(content.encode("utf-8")),
             media_type="application/sql",
-            headers={"Content-Disposition": f"attachment; filename={safe_filename}.sql"},
+            headers={"Content-Disposition": disposition("sql")},
         )
     if fmt == "txt":
         return StreamingResponse(
             io.BytesIO(content.encode("utf-8")),
             media_type="text/plain",
-            headers={"Content-Disposition": f"attachment; filename={safe_filename}.txt"},
+            headers={"Content-Disposition": disposition("txt")},
         )
     if fmt == "md":
         md_content = f"```sql\n{content}\n```\n"
         return StreamingResponse(
             io.BytesIO(md_content.encode("utf-8")),
             media_type="text/markdown",
-            headers={"Content-Disposition": f"attachment; filename={safe_filename}.md"},
+            headers={"Content-Disposition": disposition("md")},
         )
     if fmt == "csv":
         output = io.StringIO()
@@ -383,14 +393,14 @@ def api_export(fmt: str, content: str, filename: str = "query"):
         return StreamingResponse(
             io.BytesIO(output.getvalue().encode("utf-8")),
             media_type="text/csv",
-            headers={"Content-Disposition": f"attachment; filename={safe_filename}.csv"},
+            headers={"Content-Disposition": disposition("csv")},
         )
     if fmt == "pdf":
         pdf_bytes = _render_pdf(content, safe_filename)
         return StreamingResponse(
             io.BytesIO(pdf_bytes),
             media_type="application/pdf",
-            headers={"Content-Disposition": f"attachment; filename={safe_filename}.pdf"},
+            headers={"Content-Disposition": disposition("pdf")},
         )
 
     raise HTTPException(status_code=400, detail=f"Unsupported export format: {fmt}. Use sql, md, pdf, txt, or csv.")
