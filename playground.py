@@ -29,6 +29,16 @@ ALWAYS_BLOCKED = [
     r"\bDETACH\s+",
 ]
 
+SANDBOX_MESSAGE = "This statement is not permitted in the shared playground sandbox."
+
+# PRAGMAs that only describe the schema. Every other PRAGMA (writable_schema,
+# temp_store_directory, max_page_count, ...) is refused by the authorizer.
+INTROSPECTION_PRAGMAS = {
+    "table_info", "table_xinfo", "table_list", "index_list", "index_info",
+    "index_xinfo", "foreign_key_list", "foreign_key_check", "integrity_check",
+    "quick_check",
+}
+
 SEED_SQL = """
 CREATE TABLE customers (
     customer_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -110,12 +120,35 @@ INSERT INTO employees (full_name, department, hire_date, salary) VALUES
 """
 
 
+def _authorize(action, arg1, arg2, db_name, trigger) -> int:
+    """SQLite authorizer: the real sandbox boundary.
+
+    The regexes above give friendly early messages, but SQL can be spelled in
+    ways they miss (ATTACH'file'AS x, ATTACH/**/'file', VACUUM INTO 'file').
+    The authorizer sees the parsed statement, whatever the spelling.
+    """
+    if action in (sqlite3.SQLITE_ATTACH, sqlite3.SQLITE_DETACH):
+        return sqlite3.SQLITE_DENY  # ATTACH and VACUUM INTO open files on the server
+    if action == sqlite3.SQLITE_PRAGMA and (arg1 or "").lower() not in INTROSPECTION_PRAGMAS:
+        return sqlite3.SQLITE_DENY
+    return sqlite3.SQLITE_OK
+
+
+def _new_connection() -> sqlite3.Connection:
+    conn = sqlite3.connect(":memory:", check_same_thread=False)
+    conn.executescript(SEED_SQL)
+    conn.commit()
+    # Visitor SQL must never reach the file system: no attached databases at
+    # all (this also stops VACUUM INTO), and the authorizer as a second guard.
+    conn.setlimit(sqlite3.SQLITE_LIMIT_ATTACHED, 0)
+    conn.set_authorizer(_authorize)
+    return conn
+
+
 def _get_connection() -> sqlite3.Connection:
     global _connection
     if _connection is None:
-        _connection = sqlite3.connect(":memory:", check_same_thread=False)
-        _connection.executescript(SEED_SQL)
-        _connection.commit()
+        _connection = _new_connection()
     return _connection
 
 
@@ -124,16 +157,14 @@ def reset_playground() -> str:
     with _lock:
         if _connection is not None:
             _connection.close()
-        _connection = sqlite3.connect(":memory:", check_same_thread=False)
-        _connection.executescript(SEED_SQL)
-        _connection.commit()
+        _connection = _new_connection()
     return "Playground database has been reset to its default seeded state."
 
 
 def _is_blocked(sql: str, confirmed: bool) -> Tuple[bool, str]:
     for pattern in ALWAYS_BLOCKED:
         if re.search(pattern, sql, re.IGNORECASE):
-            return True, "This statement is not permitted in the shared playground sandbox."
+            return True, SANDBOX_MESSAGE
     if not confirmed:
         for pattern in BLOCKED_UNCONFIRMED:
             if re.search(pattern, sql, re.IGNORECASE):
@@ -170,6 +201,9 @@ def run_query(sql: str, confirmed: bool = False) -> dict:
             conn.commit()
         except sqlite3.Error as exc:
             conn.rollback()
+            if "not authorized" in str(exc) or "authorization denied" in str(exc) \
+                    or "too many attached databases" in str(exc):
+                raise PermissionError(SANDBOX_MESSAGE)
             raise ValueError(str(exc))
     elapsed_ms = (time.perf_counter() - start) * 1000
 
