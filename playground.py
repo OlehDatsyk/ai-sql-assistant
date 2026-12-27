@@ -183,6 +183,30 @@ def _is_blocked(sql: str, confirmed: bool) -> Tuple[bool, str]:
     return False, ""
 
 
+def split_statements(sql: str) -> List[str]:
+    """Split a script into statements on the semicolons that end them.
+
+    A plain split(";") also cut inside string literals, comments and
+    CREATE TRIGGER bodies; sqlite3.complete_statement knows the difference.
+    An unterminated last statement is kept, so SQLite can report its error.
+    """
+    statements, current = [], ""
+    for piece in sql.split(";"):
+        current += piece + ";"
+        if sqlite3.complete_statement(current):
+            statements.append(current)
+            current = ""
+    statements.append(current[:-1])  # whatever follows the last terminator
+    return [s.strip() for s in statements if not _only_comments(s)]
+
+
+def _only_comments(statement: str) -> bool:
+    """True for empty pieces such as ";;" or a trailing "-- note"."""
+    text = re.sub(r"/\*.*?\*/", " ", statement, flags=re.S)
+    text = re.sub(r"--[^\n]*", " ", text)
+    return not text.strip(" \t\r\n;")
+
+
 def run_query(sql: str, confirmed: bool = False) -> dict:
     trimmed = sql.strip()
     if not trimmed:
@@ -201,7 +225,7 @@ def run_query(sql: str, confirmed: bool = False) -> dict:
         cursor = conn.cursor()
         truncated = False
         try:
-            statements = [s.strip() for s in trimmed.split(";") if s.strip()]
+            statements = split_statements(trimmed)
             columns: List[str] = []
             rows: List[list] = []
             for stmt in statements:
