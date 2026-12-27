@@ -246,6 +246,8 @@ def api_playground_run_confirmed(payload: PlaygroundRunRequest):
     """Same as /run but bypasses the destructive-statement guard (explicit user confirmation)."""
     try:
         result = playground.run_query(payload.sql, confirmed=True)
+    except PermissionError as exc:  # sandbox limits apply even after confirmation
+        raise HTTPException(status_code=403, detail=str(exc))
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     return PlaygroundRunResponse(**result)
