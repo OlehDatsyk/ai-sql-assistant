@@ -6,9 +6,9 @@ a safe, mechanical improvement is possible.
 """
 
 import re
-from typing import List, Dict, Tuple
+from typing import List, Dict
 
-from ai_service import ask_ai_json, is_ai_configured, active_engine_name, list_of_dicts, number_or, text_or
+from ai_service import ask_ai_json, is_ai_configured, list_of_dicts, number_or, text_or
 
 
 def _clean(sql: str) -> str:
