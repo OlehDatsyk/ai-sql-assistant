@@ -1,11 +1,11 @@
-fastapi==0.115.6
+fastapi==0.169.0
 uvicorn[standard]==0.34.0
 sqlalchemy==2.0.36
 pydantic==2.14.4
-python-dotenv==1.0.1
-jinja2==3.1.5
-python-multipart==0.0.20
+python-dotenv==1.2.5
+jinja2==3.1.6
+python-multipart==0.0.37
 openai==3.76.1
 anthropic==0.42.0
 google-genai==3.12.0
-fpdf2==2.8.2
+fpdf2==2.9.0
