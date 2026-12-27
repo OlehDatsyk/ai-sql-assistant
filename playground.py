@@ -31,6 +31,12 @@ ALWAYS_BLOCKED = [
 
 SANDBOX_MESSAGE = "This statement is not permitted in the shared playground sandbox."
 
+# The playground is one shared connection behind one lock, so a single
+# runaway query would block every visitor. Keep each run bounded.
+QUERY_TIME_LIMIT_SECONDS = 2.0
+MAX_RESULT_ROWS = 1000
+MAX_DATABASE_PAGES = 12800  # 50 MB at SQLite's default 4 KiB page size
+
 # PRAGMAs that only describe the schema. Every other PRAGMA (writable_schema,
 # temp_store_directory, max_page_count, ...) is refused by the authorizer.
 INTROSPECTION_PRAGMAS = {
@@ -138,6 +144,7 @@ def _new_connection() -> sqlite3.Connection:
     conn = sqlite3.connect(":memory:", check_same_thread=False)
     conn.executescript(SEED_SQL)
     conn.commit()
+    conn.execute(f"PRAGMA max_page_count = {MAX_DATABASE_PAGES}")
     # Visitor SQL must never reach the file system: no attached databases at
     # all (this also stops VACUUM INTO), and the authorizer as a second guard.
     conn.setlimit(sqlite3.SQLITE_LIMIT_ATTACHED, 0)
@@ -188,7 +195,11 @@ def run_query(sql: str, confirmed: bool = False) -> dict:
     conn = _get_connection()
     start = time.perf_counter()
     with _lock:
+        deadline = time.monotonic() + QUERY_TIME_LIMIT_SECONDS
+        # SQLite calls this every 10k VM steps; a true result aborts the query.
+        conn.set_progress_handler(lambda: time.monotonic() > deadline, 10000)
         cursor = conn.cursor()
+        truncated = False
         try:
             statements = [s.strip() for s in trimmed.split(";") if s.strip()]
             columns: List[str] = []
@@ -197,17 +208,33 @@ def run_query(sql: str, confirmed: bool = False) -> dict:
                 cursor.execute(stmt)
                 if cursor.description:
                     columns = [desc[0] for desc in cursor.description]
-                    rows = [list(r) for r in cursor.fetchall()]
+                    rows = [list(r) for r in cursor.fetchmany(MAX_RESULT_ROWS + 1)]
+                    truncated = len(rows) > MAX_RESULT_ROWS
+                    rows = rows[:MAX_RESULT_ROWS]
             conn.commit()
         except sqlite3.Error as exc:
             conn.rollback()
+            if "interrupted" in str(exc):
+                raise ValueError(
+                    f"The query was stopped after {QUERY_TIME_LIMIT_SECONDS:g} seconds. Add a LIMIT, "
+                    "a narrower WHERE clause, or a stopping condition to a recursive CTE."
+                )
+            if "database or disk is full" in str(exc):
+                raise ValueError(
+                    f"The playground database is full ({MAX_DATABASE_PAGES * 4 // 1024} MB). "
+                    "Delete some rows or reset the playground."
+                )
             if "not authorized" in str(exc) or "authorization denied" in str(exc) \
                     or "too many attached databases" in str(exc):
                 raise PermissionError(SANDBOX_MESSAGE)
             raise ValueError(str(exc))
+        finally:
+            conn.set_progress_handler(None, 0)
     elapsed_ms = (time.perf_counter() - start) * 1000
 
     message = None
+    if truncated:
+        message = f"Showing the first {MAX_RESULT_ROWS} rows."
     if not columns:
         message = f"Statement executed successfully. {cursor.rowcount if cursor.rowcount != -1 else 0} row(s) affected."
 
