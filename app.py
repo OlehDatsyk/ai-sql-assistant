@@ -90,12 +90,12 @@ def on_startup():
 
 @app.get("/")
 def landing_page(request: Request):
-    return templates.TemplateResponse("index.html", {"request": request, "ai_configured": is_ai_configured()})
+    return templates.TemplateResponse(request, "index.html", {"ai_configured": is_ai_configured()})
 
 
 @app.get("/dashboard")
 def dashboard_page(request: Request):
-    return templates.TemplateResponse("dashboard.html", {"request": request, "ai_configured": is_ai_configured()})
+    return templates.TemplateResponse(request, "dashboard.html", {"ai_configured": is_ai_configured()})
 
 
 # ---------------------------------------------------------------------------
