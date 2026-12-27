@@ -396,14 +396,35 @@ def api_export(fmt: str, content: str, filename: str = "query"):
     raise HTTPException(status_code=400, detail=f"Unsupported export format: {fmt}. Use sql, md, pdf, txt, or csv.")
 
 
+# fpdf2's built-in fonts only cover Latin-1. Typographic punctuation, which AI
+# explanations use a lot, has plain equivalents; anything else becomes "?".
+_PDF_PUNCTUATION = str.maketrans({
+    "\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"', "\u2013": "-", "\u2014": "-",
+    "\u2026": "...", "\u2022": "*", "\u2192": "->", "\u2264": "<=", "\u2265": ">=", "\u2260": "!=",
+})
+
+
+def _latin1_for_pdf(text: str) -> tuple[str, bool]:
+    """Return text the built-in PDF font can draw, and whether anything was lost."""
+    text = text.translate(_PDF_PUNCTUATION)
+    safe = text.encode("latin-1", errors="replace").decode("latin-1")
+    return safe, safe != text
+
+
 def _render_pdf(content: str, title: str) -> bytes:
     from fpdf import FPDF
 
+    text, lossy = _latin1_for_pdf(content)
     pdf = FPDF()
     pdf.add_page()
     pdf.set_font("Courier", size=11)
     pdf.set_title(title)
-    pdf.multi_cell(0, 6, content)
+    pdf.multi_cell(0, 6, text)
+    if lossy:
+        pdf.ln(4)
+        pdf.set_font("Courier", style="I", size=9)
+        pdf.multi_cell(0, 5, "Note: characters the PDF font cannot display are shown as '?'. "
+                             "The .sql, .txt and .md exports keep them.")
     return bytes(pdf.output(dest="S"))
 
 
