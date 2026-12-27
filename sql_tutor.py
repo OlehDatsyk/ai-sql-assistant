@@ -5,7 +5,6 @@ the Learning Center works with zero configuration, and upgrades to
 AI-generated lessons when a provider is configured.
 """
 
-from typing import Optional
 
 from ai_service import ask_ai_json, is_ai_configured, active_engine_name, text_or
 
